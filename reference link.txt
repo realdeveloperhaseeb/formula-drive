@@ -1,0 +1,89 @@
+
+
+Website
+N/A
+https://www.roundnaboutdriving.co.uk/
+N/A
+https://www.greatleverdrivingschool.co.uk/
+N.A
+I Drive Academy USA
+https://www.bsm.co.uk/driving-lessons
+https://www.driverseducationofamerica.com/
+https://www.leap-drivingschool.co.uk/?ut
+https://www.trakdt.com.au/
+
+https://soheilsdrivingschool.com/
+https://shamrockgreen.co.uk/
+https://www.rateddriving.com/
+https://www.ilkleysom.co.uk/ 
+https://1driving.co.uk/ 
+N/A
+https://attaindrivingschool.co.uk/
+https://www.passmee.com/ 
+https://www.dsmdrivingschool.co.uk/
+https://ldrive.com.au/
+https://drivewithazad.com/
+
+
+Here's original placeholder homepage content for Formula Unu Driving School, structured across 10 sections. You can swap in real photos and testimonials later.
+
+1. Hero Banner
+
+Headline: Learn to Drive with Confidence — Automatic & Manual
+Subheadline: Patient, experienced instructors covering Hendon, Kingsbury, Stanmore, Harrow, Ruislip, Pinner, Barnet & Watford.
+CTA buttons: "Book Your First Lesson" | "Check Availability"
+
+2. About Us
+
+Formula Unu Driving School helps new and returning drivers build real confidence behind the wheel. Our instructors combine structured lesson plans with a relaxed, judgement-free teaching style — whether you're starting from zero or brushing up before your test. We believe every learner progresses differently, so lessons are built around your pace, not a generic syllabus.
+
+3. Areas We Cover
+
+We proudly serve learners across North West London and Hertfordshire, including:
+Hendon · Kingsbury · Stanmore · Harrow · Ruislip · Pinner · Barnet · Watford
+(Map widget placeholder — pin your service radius here)
+
+4. Our Services
+Automatic Lessons — smooth, beginner-friendly, ideal for nervous drivers
+Manual Lessons — full gear and clutch control training
+Intensive Courses — pass faster with block-booked sessions
+Refresher Lessons — for licence holders regaining confidence
+5. Practical & Theoretical Support
+
+Passing your test takes more than time behind the wheel. We support you with:
+
+Mock practical tests under real exam conditions
+Theory test prep material and hazard perception practice
+Personalised feedback after every lesson
+6. Why Choose Formula Unu
+✅ DVSA-qualified, patient instructors
+✅ Flexible scheduling — evenings & weekends available
+✅ Dual-control vehicles for safety
+✅ High first-time pass rate
+✅ Door-to-door pickup in covered areas
+7. Pricing & Packages
+Package	Lessons	Price
+Starter	5 hours	£[XX]
+Standard	10 hours	£[XX]
+Intensive	20 hours	£[XX]
+(Replace with actual pricing — block-booking discounts recommended)		
+8. Student Testimonials
+
+"Placeholder: 'My instructor was so patient and helped me pass first time!' — Student Name"
+"Placeholder: 'Flexible lessons that worked around my job.' — Student Name"
+(Swap in real reviews from Google/Instagram DMs once available)
+
+9. Instagram / Gallery
+
+Section title: Follow Our Journey
+Embed a live Instagram feed widget here (via Instagram's official embed API) so posts stay current automatically — no manual downloading needed.
+Handle: @formulaunu_drivingschool
+
+10. Contact & Booking
+
+Get in touch:
+📞 Phone: [+44 7872 178009]
+📧 Email: [+44 7872 178009]
+📍 Serving: Hendon, Kingsbury, Stanmore, Harrow, Ruislip, Pinner, Barnet, Watford
+Booking form: Name / Phone / Preferred area / Automatic or Manual / Message
+CTA: "Book Your Free Consultation Call"
