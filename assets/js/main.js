@@ -16,25 +16,54 @@
     preloader.classList.add('is-done');
     setTimeout(function () { preloader.remove(); }, 700);
   }
-  window.addEventListener('load', function () { setTimeout(dismissPreloader, reduced ? 0 : 700); });
-  setTimeout(dismissPreloader, 3200); // hard failsafe
+
+  if (preloader) {
+    // Deliberately NOT window.load: that waits on every image and on the
+    // OpenStreetMap iframe, which can leave the splash up for seconds. The
+    // hero image is the only thing worth holding it for.
+    var heroImg = document.querySelector('.hero__card--main img');
+    var release = function () { setTimeout(dismissPreloader, reduced ? 0 : 260); };
+
+    if (!heroImg || heroImg.complete) {
+      release();
+    } else {
+      heroImg.addEventListener('load', release);
+      heroImg.addEventListener('error', release);
+    }
+    setTimeout(dismissPreloader, 1800); // hard cap, whatever the network does
+  }
 
   /* ─── 2. YEAR ──────────────────────────────────────────── */
   var year = $('#year');
   if (year) year.textContent = new Date().getFullYear();
 
-  /* ─── 3. STICKY HEADER + SCROLL PROGRESS + BACK TO TOP ─── */
+  /* ─── 3. STICKY HEADER + SCROLL PROGRESS + BACK TO TOP ───
+     Everything here runs on every scroll frame, so it only ever writes a
+     transform or flips a class that actually changed — no layout-triggering
+     property (width/top/height) is touched. */
   var header = $('#header');
   var fill   = $('#scrollbarFill');
   var toTop  = $('#toTop');
+  var wasStuck = null, wasTop = null;
+
+  function maxScroll() {
+    return Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  }
 
   function onScroll() {
-    var y   = window.scrollY || document.documentElement.scrollTop;
-    var max = document.documentElement.scrollHeight - window.innerHeight;
-    if (header) header.classList.toggle('is-stuck', y > 12);
-    if (fill)   fill.style.width = (max > 0 ? (y / max) * 100 : 0) + '%';
-    if (toTop)  toTop.classList.toggle('is-on', y > 700);
+    var y = window.scrollY || document.documentElement.scrollTop;
+    var max = maxScroll();
+
+    var stuck = y > 12;
+    if (header && stuck !== wasStuck) { header.classList.toggle('is-stuck', stuck); wasStuck = stuck; }
+
+    // scaleX, not width — setting width would force a layout pass every frame
+    if (fill) fill.style.transform = 'scaleX(' + (max > 0 ? y / max : 0) + ')';
+
+    var showTop = y > 700;
+    if (toTop && showTop !== wasTop) { toTop.classList.toggle('is-on', showTop); wasTop = showTop; }
   }
+
   var ticking = false;
   window.addEventListener('scroll', function () {
     if (ticking) return;
@@ -43,9 +72,141 @@
   }, { passive: true });
   onScroll();
 
-  if (toTop) toTop.addEventListener('click', function () {
-    window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+  /* ─── 3b. EASED SCROLLING ───────────────────────────────────────────
+     A wheel tick normally jumps the page ~100px instantly. This intercepts
+     the wheel, keeps a target position, and eases the real scroll toward it.
+
+     It drives the NATIVE scroll position via window.scrollTo rather than
+     translating a wrapper element, which is what keeps position:sticky, the
+     real scrollbar, scroll anchoring, find-in-page and the hash all working.
+     A transform-based smooth scroller would break every one of those.
+
+     Stands down entirely for touch, for reduced-motion, and while the mobile
+     menu is open — native momentum scrolling is already better on a phone. */
+  var pointerFine = window.matchMedia('(hover:hover) and (pointer:fine)').matches;
+  var easedOn = pointerFine && !reduced;
+
+  var scroller = (function () {
+    if (!easedOn) {
+      if (!reduced) document.documentElement.classList.add('native-smooth');
+      return {
+        active: false,
+        to: function (y) { window.scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' }); },
+        sync: function () {}
+      };
+    }
+
+    var target = window.scrollY;
+    var current = target;
+    var running = false;
+    var last = 0;
+    var EASE = 0.16;      // fraction of the remaining distance covered per 60Hz frame
+    var SNAP = 0.5;       // px below which we settle exactly
+
+    function clamp(v) { return Math.max(0, Math.min(v, maxScroll())); }
+
+    // positions we wrote ourselves, so the scroll listener can tell our own
+    // movement apart from somebody else moving the page mid-animation
+    var written = [];
+    function write(y) {
+      window.scrollTo(0, y);
+      written.push(Math.round(y));
+      if (written.length > 6) written.shift();
+    }
+    function isOurs(y) {
+      for (var i = 0; i < written.length; i++) { if (Math.abs(written[i] - y) <= 2) return true; }
+      return false;
+    }
+
+    function frame(now) {
+      var delta = target - current;
+      if (Math.abs(delta) < SNAP) {
+        current = target;
+        write(current);
+        running = false;
+        return;
+      }
+      // frame-rate independent: a fixed per-frame lerp would run twice as fast
+      // on a 120Hz display as on a 60Hz one
+      var dt = last ? Math.min(now - last, 50) : 16.67;
+      last = now;
+      current += delta * (1 - Math.pow(1 - EASE, dt / 16.67));
+      write(current);
+      requestAnimationFrame(frame);
+    }
+
+    function run() {
+      if (running) return;
+      running = true;
+      last = 0;
+      requestAnimationFrame(frame);
+    }
+
+    function normalise(e) {
+      if (e.deltaMode === 1) return e.deltaY * 16;              // lines
+      if (e.deltaMode === 2) return e.deltaY * window.innerHeight; // pages
+      return e.deltaY;
+    }
+
+    window.addEventListener('wheel', function (e) {
+      if (e.ctrlKey) return;                                        // pinch-zoom
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;          // sideways trackpad / shift-wheel
+      if (document.body.classList.contains('is-locked')) return;    // menu open
+      // anything with its own scrollbar keeps native behaviour
+      if (e.target.closest && e.target.closest('[data-native-scroll], textarea, select')) return;
+      e.preventDefault();
+      target = clamp(target + normalise(e));
+      run();
+    }, { passive: false });
+
+    // Anything that scrolls the page without going through us — keyboard,
+    // dragging the scrollbar, find-in-page, the browser restoring a position —
+    // has to be adopted, or the next wheel tick would yank it back. If it
+    // happens mid-animation we hand over instead of fighting for the position.
+    window.addEventListener('scroll', function () {
+      var y = window.scrollY;
+      if (!running) { current = target = y; return; }
+      if (!isOurs(y)) { current = target = y; running = false; }
+    }, { passive: true });
+
+    window.addEventListener('resize', function () { target = clamp(target); }, { passive: true });
+
+    return {
+      active: true,
+      to: function (y) { target = clamp(y); run(); },
+      sync: function () { current = target = window.scrollY; }
+    };
+  })();
+
+  /* in-page links ride the same easing so anchors and wheel feel identical */
+  $$('a[href^="#"]').forEach(function (a) {
+    var id = a.getAttribute('href');
+    if (!id || id === '#' || id.length < 2) return;
+    a.addEventListener('click', function (e) {
+      var el = document.querySelector(id);
+      if (!el) return;
+      e.preventDefault();
+      var top = el.getBoundingClientRect().top + window.scrollY - 92;
+      scroller.to(top);
+      history.replaceState(null, '', id);
+    });
   });
+
+  if (toTop) toTop.addEventListener('click', function () { scroller.to(0); });
+
+  /* ─── 3c. PARK OFF-SCREEN ANIMATIONS ─────────────────────
+     The marquees and hero speed-lines loop forever. Left running while
+     off-screen they keep handing the compositor work for pixels nobody can
+     see, which shows up as jank further down the page. */
+  if ('IntersectionObserver' in window) {
+    var parkIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { en.target.classList.toggle('is-off', !en.isIntersecting); });
+    }, { rootMargin: '120px 0px' });
+    ['.ticker', '.trust', '.hero'].forEach(function (sel) {
+      var el = $(sel);
+      if (el) parkIO.observe(el);
+    });
+  }
 
   /* ─── 4. MOBILE NAV ────────────────────────────────────── */
   var burger = $('#burger');
@@ -425,17 +586,24 @@
     var dot  = $('.cursor__dot', cursor);
     var ring = $('.cursor__ring', cursor);
 
+    var chasing = false;
+
+    // the trailing ring only animates while it still has ground to cover —
+    // an always-on rAF loop burns a frame budget the scroller needs
+    function chase() {
+      rx += (cx - rx) * 0.16;
+      ry += (cy - ry) * 0.16;
+      ring.style.transform = 'translate(' + rx + 'px,' + ry + 'px) translate(-50%,-50%)';
+      if (Math.abs(cx - rx) < 0.1 && Math.abs(cy - ry) < 0.1) { chasing = false; return; }
+      requestAnimationFrame(chase);
+    }
+
     window.addEventListener('mousemove', function (e) {
       cx = e.clientX; cy = e.clientY;
       cursor.classList.add('is-on');
       dot.style.transform = 'translate(' + cx + 'px,' + cy + 'px) translate(-50%,-50%)';
-    });
-    (function loop() {
-      rx += (cx - rx) * 0.16;
-      ry += (cy - ry) * 0.16;
-      ring.style.transform = 'translate(' + rx + 'px,' + ry + 'px) translate(-50%,-50%)';
-      requestAnimationFrame(loop);
-    })();
+      if (!chasing) { chasing = true; requestAnimationFrame(chase); }
+    }, { passive: true });
 
     document.addEventListener('mouseover', function (e) {
       var t = e.target.closest('a, button, [data-tilt], .chip, .gal__cell, input, select, textarea');
@@ -551,7 +719,8 @@
         label.textContent = original;
         if (okBox) {
           okBox.hidden = false;
-          okBox.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+          var y = okBox.getBoundingClientRect().top + window.scrollY - (window.innerHeight / 2);
+          scroller.to(y);
         }
       }, 900);
     });

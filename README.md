@@ -53,14 +53,59 @@ Drop it on any static host and it runs.
 
 ## Interactions
 
-Preloader (F1 start lights) · scroll progress bar · sticky header · scrollspy · custom cursor ·
-magnetic buttons · 3D tilt cards · hero mouse parallax · IntersectionObserver reveals with stagger ·
-count-up statistics · SVG stroke-draw signature · SVG gauge sweep · tabs with sliding indicator ·
-pricing switch with animated number swap · drag/swipe carousels with autoplay and dots ·
-accordion · animated marquees · client-side form validation.
+Preloader (F1 start lights) · eased scrolling · scroll progress bar · sticky header · sticky
+section columns · scrollspy · custom cursor · magnetic buttons · 3D tilt cards · hero mouse
+parallax · IntersectionObserver reveals with stagger · count-up statistics · SVG stroke-draw
+signature · SVG gauge sweep · tabs with sliding indicator · pricing switch with animated number
+swap · drag/swipe carousels with autoplay and dots · accordion · animated marquees ·
+client-side form validation.
 
-All motion is disabled under `prefers-reduced-motion: reduce`. Touch devices skip cursor,
-magnetic and tilt effects.
+All motion is disabled under `prefers-reduced-motion: reduce`. Touch devices skip the eased
+scroll, cursor, magnetic and tilt effects.
+
+### Scrolling
+
+A wheel tick normally jumps the page ~100px instantly. `main.js` §3b intercepts the wheel, holds
+a target position and eases the real scroll toward it — settling in ~0.7s regardless of distance,
+and identically at 30/60/120Hz (the lerp is time-based, not per-frame).
+
+It drives the **native** scroll position through `window.scrollTo` rather than translating a
+wrapper element. That is the whole reason `position: sticky`, the real scrollbar, scroll
+anchoring, find-in-page and `#hash` links all still work — a transform-based smooth scroller
+would break every one of them. If anything else moves the page mid-animation, the scroller
+detects a position it did not write and hands over rather than fighting for it.
+
+CSS `scroll-behavior: smooth` is deliberately **not** set on `html`; the two would animate each
+other's intermediate steps. JS adds `.native-smooth` only when it stands down.
+
+### Sticky sections
+
+| Section | Pinned | Travel @1440×900 |
+|---|---|---|
+| About | image cluster | 455px |
+| Lessons | lesson-type tab bar | full section |
+| Areas | map | 137px |
+| FAQ | intro + photo | 188px |
+| Contact | contact details | 37px |
+
+Sticky silently no-ops unless three things hold, so all three are enforced in `styles.css` §22b:
+the grid must `align-items: start` (a stretched item is as tall as its area and has nowhere to
+go), the pinned column must be the **shorter** of the two, and no ancestor may clip scrolling —
+which is why `html`/`body` use `overflow-x: clip` rather than `hidden`.
+
+### Scroll performance
+
+Four things were making wheel scrolling stutter, all fixed:
+
+- the progress bar animated `width` every frame (forces layout) → now `transform: scaleX()`
+- the sticky header had `backdrop-filter: blur(18px) saturate(1.4)`, re-rasterising the strip
+  behind it on every scroll frame → now a near-opaque background
+- two hero glows animated `transform` under `filter: blur(90px)`, re-running the blur each
+  frame → now radial-gradients, rasterised once and moved by the compositor
+- the marquees and hero speed-lines looped forever off-screen → parked with `.is-off`
+
+The header/back-to-top class toggles are also guarded so they only touch the DOM on an actual
+change, and the cursor's trailing ring no longer holds an always-on `requestAnimationFrame`.
 
 ## Running locally
 
